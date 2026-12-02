@@ -96,11 +96,6 @@ footer{text-align:center;font-size:14px;opacity:.7;padding:10px 16px 30px}
 #tabbar button{font:inherit;font-size:12px;line-height:1.2;color:var(--ink);background:none;border:3px solid transparent;border-radius:16px;padding:2px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
 #tabbar button[aria-current=page]{background:var(--yellow);border-color:var(--ink)}
 .ic{width:24px;height:24px}.ic.f{fill:currentColor;stroke:none}
-.dp{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:0 0 16px}
-.dp figure{margin:0;position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;background:var(--aqua);aspect-ratio:5/4}
-.dp figure[hidden]{display:none}
-.dp img{width:100%;height:100%;object-fit:cover;display:block}
-.dp figcaption{position:absolute;left:6px;bottom:6px;max-width:calc(100% - 12px);background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:0 8px;font-size:12px;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -143,7 +138,6 @@ other:["其他","Other","その他"],otherap:["其他機場（自行輸入）","
 tbd:["待定","TBD","未定"],soon:["決定了再讓你知道 😊","Will let you know once it is decided 😊","決まったら知らせるね 😊"],
 t_home:["首頁","Home","ホーム"],t_plan:["行程","Plan","日程"],t_flights:["航班","Flights","フライト"],t_stay:["住宿","Stay","宿泊"],t_prep:["準備","Prepare","準備"],
 todo2:["待辦","To-do","やること"],prep2:["出發前","Before","出発前"],pack2:["行李","Packing","持ち物"],fnone:["尚未新增","None yet","未登録"],
-photoc:["照片來自維基百科／維基共享資源，點圖片可看作者與授權","Photos from Wikipedia / Wikimedia Commons. Tap a photo for author and license.","写真はウィキペディア／ウィキメディア・コモンズより。タップで撮影者とライセンスを確認"],
 mem:["東京的回憶","Memories of Tokyo","東京の思い出"],
 flights:["航班","Flights","フライト"],plan:["每日行程","Daily plan","日程"],todo:["待辦清單","To-do","やること"],
 stay:["住宿","Stay","宿泊"],prep:["出發前清單","Before you go","出発前チェック"],pack:["行李清單","Packing","持ち物"],
@@ -242,35 +236,8 @@ function days(){
 $("days").innerHTML=D.map(function(d,i){return'<button role="tab" aria-selected="'+(i===day)+'" data-d="'+i+'">D'+(i+1)+'<small>'+dt(i)+'</small></button>'}).join("")}
 function tl(anim){
 var d=D[day],el=$("tl");
-el.innerHTML='<div class="dh"><div><div class="sub">Day '+(day+1)+(dt(day)?' · '+dt(day):'')+'</div><h3 class="dt">'+T(d[0])+'</h3></div><div class="il" style="background:'+IC[day]+'">'+IL[day]+'</div></div><div class="dp" id="dp"></div><div class="sub" id="dc" style="margin:-6px 0 14px"></div><ul class="tl">'+d[1].map(function(p){return'<li><time>'+(Array.isArray(p[0])?T(p[0]):p[0])+'</time><span class="t">'+T(p[1])+'</span>'+tag(p[2])+(p[3]?'<span class="pill c-coral">★ '+T(UI.must)+'</span>':"")+'</li>'}).join("")+'</ul>';pics(day);
+el.innerHTML='<div class="dh"><div><div class="sub">Day '+(day+1)+(dt(day)?' · '+dt(day):'')+'</div><h3 class="dt">'+T(d[0])+'</h3></div><div class="il" style="background:'+IC[day]+'">'+IL[day]+'</div></div><ul class="tl">'+d[1].map(function(p){return'<li><time>'+(Array.isArray(p[0])?T(p[0]):p[0])+'</time><span class="t">'+T(p[1])+'</span>'+tag(p[2])+(p[3]?'<span class="pill c-coral">★ '+T(UI.must)+'</span>':"")+'</li>'}).join("")+'</ul>';
 if(anim){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}}
-var PH2=[
-[{w:[["ja","高松兵庫町商店街"],["ja","兵庫町商店街"],["ja","高松丸亀町商店街"]]}],
-[{w:[["ja","高屋神社"]]},{w:[["en","Kotohira Shrine"],["ja","金刀比羅宮"]]}],
-[{u:"https://commons.wikimedia.org/wiki/Special:FilePath/Oboke_gorge_pleasure_boat_and_carp_streamer.jpg?width=640",l:"https://commons.wikimedia.org/wiki/File:Oboke_gorge_pleasure_boat_and_carp_streamer.jpg",t:["大步危峽谷遊覽船","Oboke Gorge cruise","大歩危峡の遊覧船"],c:"ブルーノ・プラス (CC BY-SA 4.0)"},{u:"https://commons.wikimedia.org/wiki/Special:FilePath/Kazurabashi_Bridge%2C_Tokushima_%2816867897704%29.jpg?width=640",l:"https://commons.wikimedia.org/wiki/File:Kazurabashi_Bridge%2C_Tokushima_%2816867897704%29.jpg",t:["祖谷藤蔓橋","Iya Vine Bridge","祖谷のかずら橋"],c:"Kzaral (CC BY 2.0)"}],
-[{w:[["en","Dōgo Onsen"],["ja","道後温泉"]]},{w:[["ja","道後ハイカラ通り"],["ja","道後温泉駅"]]}],
-[{w:[["en","Matsuyama Castle"]]},{w:[["en","Takamatsu"]]}],
-[{w:[["en","Takamatsu Airport"]]}]];
-var IMC={};
-function wfetch(w,i,cb){
-if(i>=w.length){cb(null);return}
-var k=w[i][0]+w[i][1];
-if(IMC[k]!==undefined){if(IMC[k])cb(IMC[k]);else wfetch(w,i+1,cb);return}
-fetch("https://"+w[i][0]+".wikipedia.org/api/rest_v1/page/summary/"+encodeURIComponent(w[i][1])).then(function(r){return r.ok?r.json():null}).then(function(j){
-var r=j&&j.thumbnail&&j.thumbnail.source?{u:j.thumbnail.source.replace(/\/\d+px-/,"/640px-"),l:j.content_urls&&j.content_urls.desktop?j.content_urls.desktop.page:"",t:j.title}:null;
-IMC[k]=r;if(r)cb(r);else wfetch(w,i+1,cb)}).catch(function(){IMC[k]=null;wfetch(w,i+1,cb)})}
-function pics(d){
-var L=PH2[d]||[],el=$("dp"),cr=[];if(!el)return;
-el.innerHTML=L.map(function(){return'<figure></figure>'}).join("");
-var fg=el.children;
-L.forEach(function(x,n){
-function put(r){
-if(day!==d||!r){if(fg[n])fg[n].hidden=true;return}
-var cap=Array.isArray(r.t)?T(r.t):esc(r.t);
-fg[n].innerHTML='<a href="'+r.l+'" target="_blank" rel="noopener"><img src="'+r.u+'" alt="'+cap+'" loading="lazy" referrerpolicy="no-referrer"></a><figcaption>'+cap+'</figcaption>';
-fg[n].firstChild.firstChild.onerror=function(){fg[n].hidden=true}}
-if(x.u){if(x.c)cr.push(x.c);put({u:x.u,l:x.l,t:x.t})}else wfetch(x.w,0,put)});
-$("dc").textContent=T(UI.photoc)+(cr.length?" · "+cr.join(" / "):"")}
 function count(){
 var x=new Date(dep+"T00:00:00"),n=Math.ceil((x-new Date().setHours(0,0,0,0))/864e5);
 $("count").textContent=!dep||isNaN(n)?T(UI.soon):n>0?T(["還有 "+n+" 天出發","Departing in "+n+" days","出発まであと"+n+"日"]):n===0?T(["今天出發！","Departing today!","今日出発！"]):T(["旅程已開始","Trip under way","旅の途中"])}
