@@ -5,7 +5,7 @@
 ============================================================
  出發日       搜尋 dep=   （在最下面 script 開頭，格式 YYYY-MM-DD）
  每日行程     搜尋 var D=
- 住宿         搜尋 var ST=
+ 預設住宿     搜尋 var LD0=   （定案後寫在這裡，朋友就會看到；平常可在頁面上手動新增）
  清單內容     搜尋 var LS=   （待辦、出發前、行李）
  介面文字     搜尋 var UI=   （每句都是 中文、英文、日文 三個版本）
  配色與圓角   搜尋 :root     （在 style 最上面）
@@ -146,6 +146,7 @@ footer{text-align:center;font-size:14px;opacity:.7;padding:10px 16px 30px}
 .fp b{font-weight:400;font-size:18px}
 .fm{display:flex;justify-content:center}
 .fa{margin-top:10px;font-size:14px;opacity:.8}
+.mp{display:inline-block;border:3px solid var(--ink);border-radius:999px;padding:0 10px;font-size:14px;color:var(--ink);background:var(--aqua);text-decoration:none;margin-left:6px}
 </style>
 </head>
 <body>
@@ -177,7 +178,7 @@ footer{text-align:center;font-size:14px;opacity:.7;padding:10px 16px 30px}
 <!-- 航班頁：新增與顯示航班，內容由 JS 的 flights() 產生 -->
 <div class="pg" id="p-flights" hidden><h2 data-k="flights"></h2><div id="fl"></div></div>
 <!-- 住宿頁：內容由 JS 的 stays() 產生 -->
-<div class="pg" id="p-stay" hidden><h2 data-k="stay"></h2><div class="grid" id="st"></div></div>
+<div class="pg" id="p-stay" hidden><h2 data-k="stay"></h2><div id="st"></div></div>
 <!-- 準備頁：待辦、出發前、行李三個小頁籤，內容由 JS 的 lists() 產生 -->
 <div class="pg" id="p-prep" hidden><h2 data-k="t_prep"></h2><div class="days" id="ptabs" role="tablist"></div><div class="card" id="L-cur"></div></div>
 </main>
@@ -190,10 +191,15 @@ footer{text-align:center;font-size:14px;opacity:.7;padding:10px 16px 30px}
 // LG 語言代碼；lg 目前語言（0 中文、1 英文、2 日文）；day 目前看第幾天（從 0 開始）
 // S 勾選狀態；F 航班資料；dep 出發日，格式 YYYY-MM-DD（要改預設出發日就改這裡，留空代表待定）
 var LG=["zh","en","ja"],lg=0,day=0,S={},F=[],fo=false,dep="2027-03-12";
+// 預設住宿 LD0：之後住宿定案了，把住宿寫在這裡，朋友第一次打開就會看到（平常也可以在頁面上手動新增）
+// 格式範例（去掉最前面的 // 並修改）：
+// {id:"d1",n:"住宿名稱",i:"2027-03-12",o:"2027-03-13",a:"地址",m:"備註"},
+// n 名稱、i 入住日、o 退房日、a 地址（有填會出現地圖按鈕）、m 備註；id 每筆要不一樣
+var LD0=[],LD=LD0.slice(),lo=false;
 // 讀回瀏覽器裡上次存的設定（語言、勾選、航班、出發日）。
 // 第一次打開、還沒存過航班時，會放入預設的兩筆星宇航空（台中到高松、高松到台中），
 // 要改預設航班請改這行裡的 F=[...]
-try{lg=Math.max(0,LG.indexOf(localStorage.getItem("lg")));S=JSON.parse(localStorage.getItem("ck")||"{}")||{};if(localStorage.getItem("fl")===null)F=[{id:"s1",m:"我",k:"out",d:"2027-03-12",t:"",u:"",a:"星宇航空",n:"",f:"RMQ",fo:"",g:"TAK",go:""},{id:"s2",m:"我",k:"back",d:"2027-03-17",t:"",u:"",a:"星宇航空",n:"",f:"TAK",fo:"",g:"RMQ",go:""}];else F=JSON.parse(localStorage.getItem("fl"))||[];dep=localStorage.getItem("dep2")||dep}catch(e){}
+try{lg=Math.max(0,LG.indexOf(localStorage.getItem("lg")));S=JSON.parse(localStorage.getItem("ck")||"{}")||{};if(localStorage.getItem("fl")===null)F=[{id:"s1",m:"我",k:"out",d:"2027-03-12",t:"",u:"",a:"星宇航空",n:"",f:"RMQ",fo:"",g:"TAK",go:""},{id:"s2",m:"我",k:"back",d:"2027-03-17",t:"",u:"",a:"星宇航空",n:"",f:"TAK",fo:"",g:"RMQ",go:""}];else F=JSON.parse(localStorage.getItem("fl"))||[];LD=localStorage.getItem("ld")===null?LD0.slice():(JSON.parse(localStorage.getItem("ld"))||[]);dep=localStorage.getItem("dep2")||dep}catch(e){}
 // 小工具：$(id) 用 id 找元素；T(陣列) 依目前語言取出文字。網頁裡每段文字都是 [中文,英文,日文] 三個一組
 var $=function(s){return document.getElementById(s)};
 var T=function(a){return a[lg]};
@@ -207,6 +213,7 @@ fk:["用途","Purpose","用途"],fdate:["日期","Date","日付"],fdep:["起飛�
 fair:["航空公司","Airline","航空会社"],fno:["航班編號","Flight number","便名"],ffrom:["出發機場","From","出発空港"],fto:["抵達機場","To","到着空港"],
 fname:["姓名","Name","名前"],fnamep:["填寫乘客名字","Passenger name","搭乗者の名前"],
 all2:["全部","All","すべて"],noname:["未填姓名","No name","名前なし"],
+addl:["＋ 新增住宿","+ Add lodging","＋ 宿泊先を追加"],lname:["住宿名稱","Name","宿名"],lin:["入住日期","Check-in","チェックイン"],lout:["退房日期","Check-out","チェックアウト"],laddr:["地址（可選）","Address (optional)","住所（任意）"],lnote:["備註（訂房編號等，可選）","Notes (booking no., optional)","メモ（予約番号など・任意）"],lmap:["地圖","Map","地図"],lempty:["還沒有住宿，按「新增住宿」輸入。","No lodging yet. Tap “Add lodging”.","宿泊先はまだありません。「宿泊先を追加」を押してください。"],
 fsave:["儲存","Save","保存"],fcancel:["取消","Cancel","キャンセル"],fdel:["刪除","Delete","削除"],
 fempty:["還沒有航班，按「新增航班」輸入。","No flights yet. Tap “Add flight”.","フライトはまだありません。「フライトを追加」を押してください。"],
 other:["其他","Other","その他"],otherap:["其他機場（自行輸入）","Other airport (type the name)","その他の空港（名前を入力）"],aph:["例：長榮航空","e.g. EVA Air","例：エバー航空"],
@@ -229,7 +236,7 @@ var NAV=["flights","plan","todo","stay","prep","pack"];
 // 每個行程項目：[ 時間, [中,英,日], 交通標籤名稱, 是否必去(1 是、0 否) ]
 //   時間可以是 "09:30" 這種文字，也可以是 [中,英,日]，例如 上午、下午
 //   交通標籤名稱：fl 飛機、jr JR、car 租車、walk 步行、boat 遊覽船（定義在 TG）
-// 新增一天：複製一整個 [[標題],[...]] 區塊，同時在下面的 IC、IL 各加一項，住宿 ST 也視需要增加
+// 新增一天：複製一整個 [[標題],[...]] 區塊，同時在下面的 IC、IL 各加一項，住宿頁的 LD0 預設住宿也視需要調整
 // 日期不用手寫，會依出發日 dep 自動算出
 var D=[
 // Day 1（3/12）
@@ -283,8 +290,6 @@ var LS={
 todo:[["確認航班並訂機票","Confirm and book flights","フライトを確認して予約"],["預訂租車（祖谷到松山）","Book the rental car (Iya to Matsuyama)","レンタカー予約（祖谷〜松山）"],["與日本朋友確認會合時間","Confirm meeting time with your friend","友人と合流時間を確認"],["訂住宿","Book lodging","宿を予約"],["準備日圓現金","Get yen cash","日本円を用意"]],
 prep:[["護照效期六個月以上","Passport valid 6+ months","パスポート残存期間6か月以上"],["台灣駕照加日文譯本","Taiwan license and Japanese translation","台湾免許証と日本語翻訳文"],["填寫 Visit Japan Web","Fill in Visit Japan Web","Visit Japan Webを登録"],["網路 eSIM 或分享器","eSIM or pocket Wi-Fi","eSIMかWi-Fiルーター"],["旅遊保險","Travel insurance","旅行保険"]],
 pack:[["好走的鞋","Comfortable shoes","歩きやすい靴"],["輕便雨具","Light rain gear","軽い雨具"],["行動電源","Power bank","モバイルバッテリー"],["常備藥","Personal medicine","常備薬"],["薄外套","Light jacket","薄手の上着"]]};
-// 住宿：每項是 [中,英,日,晚數]，一張卡片代表一晚，日期依出發日自動算。之後想補住宿名稱、地址，可以在這裡加欄位並改 stays()
-var ST=[["高松","Takamatsu","高松",1],["琴平／丸龜","Kotohira / Marugame","琴平／丸亀",1],["大步危／祖谷","Oboke / Iya","大歩危／祖谷",1],["松山（道後）","Matsuyama (Dogo)","松山（道後）",1],["高松","Takamatsu","高松",1]];
 // 工具函式
 // sv() 把設定存進瀏覽器；dt(i) 算出發日後第 i 天的日期；tag(k) 產生交通標籤；ck(id,文字) 產生可打勾項目
 function sv(){try{localStorage.setItem("ck",JSON.stringify(S));localStorage.setItem("dep2",dep);localStorage.setItem("lg",LG[lg])}catch(e){}}
@@ -306,8 +311,20 @@ PG.forEach(function(k){$("p-"+k).hidden=k!==n});tabs();
 if(anim){var e=$("p-"+n);e.classList.remove("pgin");void e.offsetWidth;e.classList.add("pgin");window.scrollTo(0,0)}}
 function go(n){if(location.hash==="#"+n)show(n,true);else location.hash=n}
 window.addEventListener("hashchange",function(){show(location.hash.slice(1),true)});
-// 住宿頁：產生每一晚的卡片
-function stays(){$("st").innerHTML=ST.map(function(s,i){return'<div class="card stay"><h3>'+T(s)+'</h3><div class="sub">'+(dt(i)?dt(i)+" · ":"")+s[3]+" "+T(UI.night)+'</div>'+ck("st"+i,T(UI.unbooked))+'</div>'}).join("")}
+// 住宿頁：上方是「新增住宿」按鈕，下方依入住日排序顯示住宿卡片（有填地址會出現地圖按鈕），可勾選「已訂房」
+function md(x){var d=new Date(x+"T00:00:00");return isNaN(d)?"":(d.getMonth()+1)+"/"+d.getDate()}
+function lwhen(x){var n=Math.round((new Date(x.o+"T00:00:00")-new Date(x.i+"T00:00:00"))/864e5);return md(x.i)+(md(x.o)?" → "+md(x.o):"")+(n>0?" · "+n+" "+T(UI.night):"")}
+function svl(){try{localStorage.setItem("ld",JSON.stringify(LD))}catch(e){}}
+// 新增住宿的表單：名稱、入住與退房日期、地址、備註
+function lform(){return'<div class="card fform">'+lab("lname",'<input id="ln">')+'<div class="frow">'+lab("lin",'<input type="date" id="li">')+lab("lout",'<input type="date" id="lc">')+'</div>'+lab("laddr",'<input id="la">')+lab("lnote",'<input id="lt">')+'<div><button class="btn" data-a="lsave">'+T(UI.fsave)+'</button> <button class="btn" data-a="lcancel" style="background:#fff">'+T(UI.fcancel)+'</button></div></div>'}
+function stays(){
+var l=LD.slice().sort(function(a,b){return(a.i||"")<(b.i||"")?-1:1}).map(function(x){
+return'<div class="card stay"><div class="fh"><h3>'+esc(x.n)+'</h3><button class="x" data-a="ldel" data-i="'+esc(x.id)+'" aria-label="'+T(UI.fdel)+'">×</button></div>'+
+(lwhen(x)?'<div class="sub">'+lwhen(x)+'</div>':"")+
+(x.a?'<div>'+esc(x.a)+' <a class="mp" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(x.a)+'" target="_blank" rel="noopener">'+T(UI.lmap)+'</a></div>':"")+
+(x.m?'<div class="sub">'+esc(x.m)+'</div>':"")+
+ck("ld"+x.id,T(UI.unbooked))+'</div>'}).join("");
+$("st").innerHTML='<button class="btn" data-a="lopen">'+T(UI.addl)+'</button>'+(lo?lform():"")+'<div class="grid" style="margin-top:16px">'+l+'</div>'+(l||lo?"":'<p class="sub">'+T(UI.lempty)+'</p>')}
 // 機場清單：[代碼, [中,英,日名稱]]。想在航班表單的下拉選單多一個機場，就加一項
 var AP=[["TPE",["台北桃園國際機場","Taipei Taoyuan International Airport","台北桃園国際空港"]],["TSA",["台北松山機場","Taipei Songshan Airport","台北松山空港"]],["RMQ",["台中國際機場","Taichung International Airport","台中国際空港"]],["KHH",["高雄國際機場","Kaohsiung International Airport","高雄国際空港"]],["HND",["東京羽田機場","Tokyo Haneda Airport","東京羽田空港"]],["NRT",["東京成田機場","Tokyo Narita Airport","東京成田空港"]],["KIX",["大阪關西機場","Osaka Kansai Airport","大阪関西空港"]],["TAK",["高松機場","Takamatsu Airport","高松空港"]],["MYJ",["松山機場（日本愛媛縣）","Matsuyama Airport (Ehime)","松山空港（愛媛県）"]],["KCZ",["高知龍馬機場","Kochi Ryoma Airport","高知龍馬空港"]],["TKS",["德島阿波舞機場","Tokushima Awaodori Airport","徳島阿波おどり空港"]]];
 function esc(x){return String(x||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -355,6 +372,10 @@ function act(a,i){
 function v(id){return $(id).value}
 if(a==="open"){fo=true;flights();oth()}
 else if(a==="cancel"){fo=false;flights()}
+else if(a==="lopen"){lo=true;stays()}
+else if(a==="lcancel"){lo=false;stays()}
+else if(a==="ldel"){LD=LD.filter(function(x){return x.id!==i});svl();stays()}
+else if(a==="lsave"){if(v("ln").trim()){LD.push({id:""+Date.now(),n:v("ln").trim(),i:v("li"),o:v("lc"),a:v("la").trim(),m:v("lt").trim()});lo=false;svl();stays()}}
 else if(a==="del"){F=F.filter(function(f){return f.id!==i});svf();flights()}
 else if(a==="save"){F.push({id:""+Date.now(),m:v("fm"),k:v("fk"),d:v("fd"),t:v("ft"),u:v("fu"),a:v("fa"),n:v("fn"),f:v("ff"),fo:v("ffo"),g:v("fg"),go:v("fgo")});fo=false;svf();flights()}}
 // 行程頁：日期頁籤
