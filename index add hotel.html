@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<!-- 
+============================================================
+ 四國旅行手帖：修改指南（用編輯器搜尋下面的關鍵字就能找到）
+============================================================
+ 出發日       搜尋 dep=   （在最下面 script 開頭，格式 YYYY-MM-DD）
+ 每日行程     搜尋 var D=
+ 預設住宿     搜尋 var LD0=   （定案後寫在這裡，朋友就會看到；平常可在頁面上手動新增）
+ 清單內容     搜尋 var LS=   （待辦、出發前、行李）
+ 介面文字     搜尋 var UI=   （每句都是 中文、英文、日文 三個版本）
+ 配色與圓角   搜尋 :root     （在 style 最上面）
+ 首頁照片     搜尋 phwrap    （img 的 src）
+ 首頁插圖     搜尋 viewBox="0 0 360 130"   （SVG，裡面有分段說明）
+ 預設航班     搜尋 id:"s1"
+ 注意：勾選狀態與航班資料存在每個人自己的瀏覽器裡，
+       不同手機之間不會同步。
+============================================================
+ -->
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="四國旅行手帖：每日行程、航班、待辦與行李清單。">
+<meta name="theme-color" content="#FFFCF6">
+<title>四國旅行手帖</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<style>
+/* 全站配色與圓角。改色碼就能整站換色。--tea 是首頁卡片的奶茶色，--r 是卡片圓角大小 */
+:root{--paper:#FFFCF6;--ink:#3E3A39;--coral:#F2A497;--yellow:#F6D27A;--aqua:#A8D3E6;--tea:#E8D5BE;--green:#B9DAA5;--r:22px;color-scheme:light;box-sizing:border-box;padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:calc(104px + env(safe-area-inset-top,0px));scroll-behavior:smooth}
+*{box-sizing:border-box}
+/* 頁面上下留白：頂端留給固定標題列，底部留給分頁選單。調整這兩個高度時，記得同步改 #top 與 #tabbar 的大小 */
+body{margin:0;padding-top:calc(58px + env(safe-area-inset-top,0px));padding-bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--paper);color:var(--ink);font:400 17px/1.7 "Huninn","Noto Sans TC","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+button,input{font:inherit;color:inherit}
+/* 頂端固定標題列（標題加語言切換） */
+#top{position:fixed;top:0;left:0;right:0;z-index:5;background:var(--paper);border-bottom:3px solid var(--ink);padding:env(safe-area-inset-top,0px) 12px 0}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;max-width:760px;margin:0 auto;padding:6px 0 2px}
+.logo{font-size:18px}
+/* 語言切換按鈕 */
+.lang button{border:3px solid var(--ink);background:#fff;border-radius:999px;padding:0 10px;margin-left:4px;cursor:pointer;line-height:1.5}
+.lang button[aria-pressed=true]{background:var(--yellow)}
+/* （以下 .links 是舊版頂端連結列，目前沒有使用，可以刪除） */
+.links{display:flex;gap:8px;overflow-x:auto;max-width:760px;margin:0 auto;padding:4px 0 10px;scrollbar-width:none}
+.links a{flex:none;text-decoration:none;color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:0 14px;background:var(--aqua)}
+:focus-visible{outline:4px solid var(--coral);outline-offset:2px}
+/* 內容區：最大寬度 760px，電腦上置中 */
+main{max-width:760px;margin:0 auto;padding:0 16px 40px}
+section{margin-top:34px}
+/* 各頁標題（黃色膠囊） */
+h2{font-size:24px;font-weight:400;margin:0 0 12px;display:inline-block;background:var(--yellow);border:3px solid var(--ink);border-radius:999px;padding:0 18px}
+/* 通用卡片：3px 墨灰框、大圓角、實心陰影。許多區塊都用它 */
+.card{background:#fff;border:3px solid var(--ink);border-radius:var(--r);padding:16px 18px;box-shadow:0 5px 0 var(--ink)}
+
+.hero svg{width:100%;height:auto;display:block}
+.hero h1{font-size:clamp(30px,9vw,46px);font-weight:400;margin:4px 0}
+.count{display:inline-block;background:var(--yellow);border:3px solid var(--ink);border-radius:999px;padding:2px 18px;font-size:20px}
+.dep{display:block;margin-top:10px;font-size:15px}
+.dep input{border:3px solid var(--ink);border-radius:12px;padding:2px 8px;background:#fff}
+/* 格狀排版（住宿卡片使用） */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.fl{display:flex;flex-direction:column;gap:2px}
+.fl .route{display:flex;align-items:center;gap:8px;font-size:22px}
+.fl svg{width:26px;height:26px;fill:var(--ink)}
+/* 小字，以及標籤 pill。c-coral、c-aqua、c-yellow、c-green 是四種底色 */
+.sub{font-size:14px;opacity:.75}
+.pill{display:inline-block;border:3px solid var(--ink);border-radius:999px;padding:0 10px;font-size:14px;line-height:1.5;margin-right:6px}
+.c-coral{background:var(--coral)}.c-aqua{background:var(--aqua)}.c-yellow{background:var(--yellow)}.c-green{background:var(--green)}
+/* 日期頁籤（行程頁的 Day 1 到 Day 6，以及準備頁的三個頁籤共用） */
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.days button{flex:none;min-width:64px;border:3px solid var(--ink);border-radius:18px;background:#fff;padding:2px 10px;cursor:pointer;line-height:1.3}
+.days button small{display:block;font-size:12px;opacity:.75}
+.days button[aria-selected=true]{background:var(--coral);animation:pop .5s}
+/* 每日行程：當天標題與時間軸 */
+.dt{font-size:20px;margin:0 0 10px}
+.tl{list-style:none;margin:0;padding:0 0 0 14px;border-left:3px dashed var(--ink)}
+.tl li{position:relative;padding:0 0 16px 18px}
+.tl li::before{content:"";position:absolute;left:-12px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--green);border:3px solid var(--ink)}
+.tl time{font-size:14px;opacity:.75;display:block}
+.tl .t{display:block}
+/* 切換日期時的彈跳動畫 */
+.pop{animation:pop .5s}
+/* 可打勾的清單項目（待辦、出發前、行李、住宿共用） */
+.ck{display:flex;gap:12px;align-items:flex-start;padding:5px 0;cursor:pointer}
+.ck input{appearance:none;flex:none;width:26px;height:26px;margin:2px 0 0;border:3px solid var(--ink);border-radius:9px;background:#fff;display:grid;place-items:center;cursor:pointer}
+.ck input:checked{background:var(--green)}
+.ck input:checked::after{content:"";width:6px;height:12px;border:solid var(--ink);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck input:checked+span{text-decoration:line-through;opacity:.55}
+.stay h3{font-size:20px;font-weight:400;margin:0}
+/* 頁尾 */
+footer{text-align:center;font-size:14px;opacity:.7;padding:10px 16px 30px}
+/* 動畫：pop 彈跳、bob 上下浮動、rise 蒸氣上升、drift 雲飄移。想停掉某個動畫，把對應元素的 animation 刪掉即可 */
+@keyframes pop{0%{transform:scale(.85)}55%{transform:scale(1.07)}80%{transform:scale(.98)}100%{transform:scale(1)}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(-.5deg)}}
+@keyframes rise{0%,100%{transform:translateY(0);opacity:1}50%{transform:translateY(-8px);opacity:.5}}
+@keyframes drift{0%,100%{transform:translateX(0)}50%{transform:translateX(14px)}}
+.sun,.tree{animation:bob 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.steam{animation:rise 3.5s ease-in-out infinite;transform-box:fill-box}
+.cloud{animation:drift 7s ease-in-out infinite}
+/* 使用者開啟「減少動態效果」時關閉所有動畫，建議保留 */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* 首頁卡片：照片當背景，下緣用漸層融入奶茶色。
+   .phwrap 的 aspect-ratio 控制照片區高度，.ph 的 object-position 與 kb 動畫控制照片位置，
+   .phwrap::after 的 80% 是漸層開始的位置（數字越大，臉被遮得越少） */
+.hero{max-width:440px;margin:0 auto;padding:0 14px 16px;overflow:hidden;background:var(--tea);text-align:center}
+.phwrap{position:relative;margin:0 -14px;aspect-ratio:1/.78;overflow:hidden}
+.phwrap::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(232,213,190,0) 80%,#E8D5BE 100%)}
+.ph{width:100%;height:125%;object-fit:cover;object-position:50% 0%;display:block;transform-origin:50% 0;animation:kb 9s ease-in-out infinite}
+.memtag{position:absolute;z-index:1;top:10px;left:12px;background:var(--yellow);border:3px solid var(--ink);border-radius:999px;padding:0 12px;font-size:14px;line-height:1.6}
+.hero svg{position:relative;z-index:1;width:calc(100% + 28px);margin:-12% -14px 0}
+.hero h1{font-size:clamp(28px,8vw,38px)}
+@keyframes kb{0%,100%{transform:translateY(-12.5%) scale(1.02)}50%{transform:translateY(-13.5%) scale(1.04)}}
+/* 飛機（.fly）的飛行路徑：from 是起點、to 是終點，18s 是飛一趟的秒數；花瓣 petal、太陽光芒 spin 也在這裡 */
+@keyframes fly{from{transform:translate(-80px,18px)}to{transform:translate(440px,84px)}}
+@keyframes petal{0%{transform:translate(0,-6px) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(-22px,36px) rotate(200deg);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fly{transform:translate(110px,42px);animation:fly 18s linear infinite}
+.petal{animation:petal 6s linear infinite;transform-box:fill-box;transform-origin:center}
+.rays{animation:spin 40s linear infinite;transform-box:view-box;transform-origin:62px 78px}
+/* 按鈕、航班新增表單、航班卡片的樣式 */
+.btn{font:inherit;border:3px solid var(--ink);background:var(--yellow);border-radius:999px;padding:2px 18px;cursor:pointer;box-shadow:0 4px 0 var(--ink);color:var(--ink)}
+.fform{display:grid;gap:10px;margin:16px 0}
+.fform label{display:flex;flex-direction:column;font-size:14px;gap:2px}
+.fform input,.fform select{font:inherit;border:3px solid var(--ink);border-radius:12px;padding:4px 8px;background:#fff;width:100%;color:var(--ink)}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fc{margin-top:16px}.fh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.x{margin-left:auto;border:3px solid var(--ink);background:#fff;border-radius:50%;width:32px;height:32px;line-height:1;font-size:18px;cursor:pointer;color:var(--ink)}
+.rt{font-size:18px;line-height:1.4}
+/* 每日行程標題列：左邊是 Day 與標題，右邊是小插圖 */
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.dh .dt{margin:0}.il{flex:none;width:108px;height:86px;border:3px solid var(--ink);border-radius:20px;overflow:hidden}.il svg{width:100%;height:100%;display:block}
+/* 行程頁的日期頁籤：往下捲時固定在標題列下方 */
+#days{position:sticky;top:calc(46px + env(safe-area-inset-top,0px));z-index:4;background:var(--paper);padding-top:8px}
+/* 分頁容器與換頁動畫 pgin */
+.pg{padding-top:8px}
+.pgin{animation:pgin .35s ease-out}
+@keyframes pgin{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+/* 底部分頁選單 */
+#tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--paper);border-top:3px solid var(--ink);display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px max(8px,calc((100vw - 760px)/2)) calc(6px + env(safe-area-inset-bottom,0px))}
+#tabbar button{font:inherit;font-size:12px;line-height:1.2;color:var(--ink);background:none;border:3px solid transparent;border-radius:16px;padding:2px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+#tabbar button[aria-current=page]{background:var(--yellow);border-color:var(--ink)}
+.ic{width:24px;height:24px}.ic.f{fill:currentColor;stroke:none}
+/* 航班卡片：上方是姓名與去程/回程標籤，中間是日期時間，下方左右分別是出發與抵達機場，中間有飛機圖示，最底下是航空公司與航班編號 */
+.when{font-size:14px;margin:8px 0 10px;opacity:.8}
+.fr{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;border-top:3px dashed var(--ink);padding-top:10px}
+.fp{display:flex;flex-direction:column;line-height:1.35}
+.fp b{font-weight:400;font-size:18px}
+.fm{display:flex;justify-content:center}
+.fa{margin-top:10px;font-size:14px;opacity:.8}
+.mp{display:inline-block;border:3px solid var(--ink);border-radius:999px;padding:0 10px;font-size:14px;color:var(--ink);background:var(--aqua);text-decoration:none;margin-left:6px}
+</style>
+</head>
+<body>
+<!-- 共用圖示：飛機（底部航班分頁的圖示使用），本身不顯示 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="pl" viewBox="0 0 24 24"><path d="M2 14l9-3V5a1.5 1.5 0 013 0v6l8 3v2l-8-1.5V19l2 1.5V22l-3.5-1L10 22v-1.5l2-1.5v-4.5L2 16z" stroke="none"/></symbol></svg>
+<!-- 頂端固定列：標題與語言切換按鈕，內容由 JS 填入 -->
+<header id="top">
+<div class="bar"><span class="logo" id="logo"></span><span class="lang" id="lang"></span></div>
+</header>
+
+<!-- 五個頁面：首頁、行程、航班、住宿、準備。
+每個 div.pg 是一頁，hidden 代表預設隱藏，由下方 JS 的 show() 切換。
+要新增頁面：在這裡加一個 div.pg，並到 JS 的 PG 加上名稱 -->
+<main>
+<!-- 首頁：照片背景加風景插圖，再加標題與出發倒數 -->
+<div class="pg" id="p-home"><section class="hero card" id="hero">
+<!-- 照片區。src 指向同一個資料夾裡的 photo.jpg。
+要換照片：直接用新照片取代 photo.jpg（檔名要一樣），或把 src 改成別的檔名。
+照片高度改 CSS 的 .phwrap aspect-ratio，上下位置改 .ph 的 object-position -->
+<div class="phwrap"><img id="photo" class="ph" alt="" src="photo.jpg"><span id="mem" class="memtag"></span></div>
+<!-- 風景插圖（SVG）：太陽、富士山、五重塔、櫻花樹、飛機、落花。各部分在裡面有註解 -->
+<svg viewBox="0 0 360 130" role="img" aria-label="Mt. Fuji and a five-story pagoda" stroke="#3E3A39" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><!-- 太陽：圓心 cx、cy 與半徑 r 可調；rays 是會慢慢旋轉的光芒 --><g class="sun"><g class="rays"><line x1="62.0" y1="56.0" x2="62.0" y2="48.0"/><line x1="77.6" y1="62.4" x2="83.2" y2="56.8"/><line x1="84.0" y1="78.0" x2="92.0" y2="78.0"/><line x1="77.6" y1="93.6" x2="83.2" y2="99.2"/><line x1="62.0" y1="100.0" x2="62.0" y2="108.0"/><line x1="46.4" y1="93.6" x2="40.8" y2="99.2"/><line x1="40.0" y1="78.0" x2="32.0" y2="78.0"/><line x1="46.4" y1="62.4" x2="40.8" y2="56.8"/></g><circle cx="62" cy="78" r="17" fill="#F6D27A"/><circle cx="56" cy="76" r="1.8" fill="#3E3A39" stroke="none"/><circle cx="68" cy="76" r="1.8" fill="#3E3A39" stroke="none"/><path d="M57 82Q62 87 67 82" fill="none" stroke-width="2.5"/><ellipse cx="52" cy="81" rx="3.5" ry="2.2" fill="#F2A497" stroke="none"/><ellipse cx="72" cy="81" rx="3.5" ry="2.2" fill="#F2A497" stroke="none"/></g><!-- 飛機（白色機身、尾翼有紅點）：飛行路徑改 CSS 的 fly，畫在山丘後面所以會被擋住 --><g class="fly"><g transform="rotate(8) scale(1.15)"><circle cx="-36" cy="0" r="3" fill="#fff" stroke-width="2"/><circle cx="-44" cy="1" r="2.3" fill="#fff" stroke-width="2"/><circle cx="-50" cy="0" r="1.8" fill="#fff" stroke-width="2"/><path d="M-22-6L-31-20H-20L-10-7z" fill="#fff" stroke-width="2.5"/><circle cx="-24" cy="-13" r="3.4" fill="#F2A497" stroke="none"/><path d="M-24 0Q-24-8-12-8H14Q28-8 30 0Q28 6 14 7H-12Q-24 7-24 0z" fill="#fff" stroke-width="2.5"/><path d="M-22 3H25" fill="none" stroke="#F2A497" stroke-width="2.5"/><path d="M-4 3L-12 15H0L8 3z" fill="#A8D3E6" stroke-width="2.5"/><rect x="-2" y="9" width="10" height="5" rx="2.5" fill="#F6D27A" stroke-width="2"/><circle cx="-12" cy="-2" r="1.6" fill="#A8D3E6" stroke="none"/><circle cx="-6" cy="-2" r="1.6" fill="#A8D3E6" stroke="none"/><circle cx="0" cy="-2" r="1.6" fill="#A8D3E6" stroke="none"/><circle cx="6" cy="-2" r="1.6" fill="#A8D3E6" stroke="none"/><path d="M18-5Q24-5 26-1H18z" fill="#A8D3E6" stroke="none"/></g></g><!-- 富士山：山體加雪帽（雪帽用 clipPath 裁成山形） --><clipPath id="fj"><path d="M58 112Q120 100 152 48H188Q220 100 282 112z"/></clipPath><path d="M58 112Q120 100 152 48H188Q220 100 282 112z" fill="#A8D3E6"/><path d="M120 30H220V60L204 62L196 70L186 58L176 70L166 58L156 70L146 58L136 66L120 62z" fill="#fff" stroke-width="2.5" clip-path="url(#fj)"/><path d="M58 112Q120 100 152 48H188Q220 100 282 112z" fill="none"/><!-- 左右山丘與地面（綠色） --><path d="M-4 114Q40 72 96 114z" fill="#B9DAA5"/><path d="M262 114Q312 78 364 114z" fill="#B9DAA5"/><path d="M-4 116Q180 98 364 116V134H-4z" fill="#B9DAA5"/><!-- 櫻花樹：樹幹加花叢 --><path d="M318 102V80M318 88l-8-8M318 84l8-8" fill="none" stroke-width="5"/><circle cx="318" cy="64" r="15" fill="#FAD1C9" stroke-width="6"/><circle cx="303" cy="72" r="11" fill="#FAD1C9" stroke-width="6"/><circle cx="334" cy="72" r="11" fill="#FAD1C9" stroke-width="6"/><circle cx="310" cy="52" r="10" fill="#FAD1C9" stroke-width="6"/><circle cx="327" cy="52" r="10" fill="#FAD1C9" stroke-width="6"/><circle cx="318" cy="64" r="15" fill="#FAD1C9" stroke="none"/><circle cx="303" cy="72" r="11" fill="#FAD1C9" stroke="none"/><circle cx="334" cy="72" r="11" fill="#FAD1C9" stroke="none"/><circle cx="310" cy="52" r="10" fill="#FAD1C9" stroke="none"/><circle cx="327" cy="52" r="10" fill="#FAD1C9" stroke="none"/><circle cx="312" cy="60" r="2" fill="#F2A497" stroke="none"/><circle cx="326" cy="66" r="2" fill="#F2A497" stroke="none"/><circle cx="318" cy="48" r="2" fill="#F2A497" stroke="none"/><circle cx="306" cy="74" r="2" fill="#F2A497" stroke="none"/><circle cx="334" cy="76" r="2" fill="#F2A497" stroke="none"/><!-- 五重塔：由下往上五層屋簷，最上面是相輪與寶珠 --><path d="M232 36V20" fill="none"/><path d="M228 31H236M229 27H235M230 23H234" fill="none" stroke-width="2.5"/><circle cx="232" cy="17" r="2.5" fill="#F6D27A" stroke-width="2"/><rect x="220" y="98" width="24" height="8" fill="#fff"/><path d="M215 98H249L243 92H221z" fill="#F2A497"/><rect x="222" y="84" width="20" height="8" fill="#fff"/><path d="M217 84H247L241 78H223z" fill="#F2A497"/><rect x="224" y="70" width="16" height="8" fill="#fff"/><path d="M219 70H245L239 64H225z" fill="#F2A497"/><rect x="226" y="56" width="12" height="8" fill="#fff"/><path d="M221 56H243L237 50H227z" fill="#F2A497"/><rect x="228" y="42" width="8" height="8" fill="#fff"/><path d="M223 42H241L235 36H229z" fill="#F2A497"/><rect x="229" y="99" width="6" height="7" fill="#F6D27A" stroke-width="2"/><!-- 飄落的花瓣 --><ellipse class="petal" cx="296" cy="78" rx="3.5" ry="2.2" fill="#FAD1C9" stroke-width="2" style="animation-delay:-0s"/><ellipse class="petal" cx="344" cy="84" rx="3.5" ry="2.2" fill="#FAD1C9" stroke-width="2" style="animation-delay:-2s"/><ellipse class="petal" cx="282" cy="66" rx="3.5" ry="2.2" fill="#FAD1C9" stroke-width="2" style="animation-delay:-4s"/><ellipse class="petal" cx="352" cy="58" rx="3.5" ry="2.2" fill="#FAD1C9" stroke-width="2" style="animation-delay:-1s"/></svg>
+<h1 id="title"></h1>
+<div class="count" id="count"></div>
+<label class="dep"><span id="deplb"></span> <input type="date" id="dep"></label>
+</section></div>
+<!-- 行程頁：上方是 Day 頁籤，下方是當天的小插圖與時間軸，內容由 JS 的 days() 與 tl() 產生 -->
+<div class="pg" id="p-plan" hidden><h2 data-k="plan"></h2><div class="days" id="days" role="tablist"></div><div class="card" id="tl"></div></div>
+<!-- 航班頁：新增與顯示航班，內容由 JS 的 flights() 產生 -->
+<div class="pg" id="p-flights" hidden><h2 data-k="flights"></h2><div id="fl"></div></div>
+<!-- 住宿頁：內容由 JS 的 stays() 產生 -->
+<div class="pg" id="p-stay" hidden><h2 data-k="stay"></h2><div id="st"></div></div>
+<!-- 準備頁：待辦、出發前、行李三個小頁籤，內容由 JS 的 lists() 產生 -->
+<div class="pg" id="p-prep" hidden><h2 data-k="t_prep"></h2><div class="days" id="ptabs" role="tablist"></div><div class="card" id="L-cur"></div></div>
+</main>
+<!-- 底部分頁選單，由 JS 的 tabs() 產生 -->
+<nav id="tabbar" aria-label="pages"></nav>
+<footer id="foot"></footer>
+
+<script>
+// 資料與狀態
+// LG 語言代碼；lg 目前語言（0 中文、1 英文、2 日文）；day 目前看第幾天（從 0 開始）
+// S 勾選狀態；F 航班資料；dep 出發日，格式 YYYY-MM-DD（要改預設出發日就改這裡，留空代表待定）
+var LG=["zh","en","ja"],lg=0,day=0,S={},F=[],fo=false,dep="2027-03-12";
+// 預設住宿 LD0：之後住宿定案了，把住宿寫在這裡，朋友第一次打開就會看到（平常也可以在頁面上手動新增）
+// 格式範例（去掉最前面的 // 並修改）：
+// {id:"d1",n:"住宿名稱",i:"2027-03-12",o:"2027-03-13",a:"地址",m:"備註"},
+// n 名稱、i 入住日、o 退房日、a 地址（有填會出現地圖按鈕）、m 備註；id 每筆要不一樣
+var LD0=[],LD=LD0.slice(),lo=false;
+// 讀回瀏覽器裡上次存的設定（語言、勾選、航班、出發日）。
+// 第一次打開、還沒存過航班時，會放入預設的兩筆星宇航空（台中到高松、高松到台中），
+// 要改預設航班請改這行裡的 F=[...]
+try{lg=Math.max(0,LG.indexOf(localStorage.getItem("lg")));S=JSON.parse(localStorage.getItem("ck")||"{}")||{};if(localStorage.getItem("fl")===null)F=[{id:"s1",m:"我",k:"out",d:"2027-03-12",t:"",u:"",a:"星宇航空",n:"",f:"RMQ",fo:"",g:"TAK",go:""},{id:"s2",m:"我",k:"back",d:"2027-03-17",t:"",u:"",a:"星宇航空",n:"",f:"TAK",fo:"",g:"RMQ",go:""}];else F=JSON.parse(localStorage.getItem("fl"))||[];LD=localStorage.getItem("ld")===null?LD0.slice():(JSON.parse(localStorage.getItem("ld"))||[]);dep=localStorage.getItem("dep2")||dep}catch(e){}
+// 小工具：$(id) 用 id 找元素；T(陣列) 依目前語言取出文字。網頁裡每段文字都是 [中文,英文,日文] 三個一組
+var $=function(s){return document.getElementById(s)};
+var T=function(a){return a[lg]};
+// 介面文字。每項是 [繁中, English, 日本語]，要改字就改這裡
+var UI={
+logo:["四國旅行手帖","Shikoku Notebook","四国旅ノート"],
+title:["四國旅行","Trip to Shikoku","四国の旅"],
+deplb:["出發日","Departure","出発日"],
+addf:["＋ 新增航班","+ Add flight","＋ フライトを追加"],
+fk:["用途","Purpose","用途"],fdate:["日期","Date","日付"],fdep:["起飛時間","Departure time","出発時刻"],farr:["抵達時間","Arrival time","到着時刻"],
+fair:["航空公司","Airline","航空会社"],fno:["航班編號","Flight number","便名"],ffrom:["出發機場","From","出発空港"],fto:["抵達機場","To","到着空港"],
+fname:["姓名","Name","名前"],fnamep:["填寫乘客名字","Passenger name","搭乗者の名前"],
+all2:["全部","All","すべて"],noname:["未填姓名","No name","名前なし"],
+addl:["＋ 新增住宿","+ Add lodging","＋ 宿泊先を追加"],lname:["住宿名稱","Name","宿名"],lin:["入住日期","Check-in","チェックイン"],lout:["退房日期","Check-out","チェックアウト"],laddr:["地址（可選）","Address (optional)","住所（任意）"],lnote:["備註（訂房編號等，可選）","Notes (booking no., optional)","メモ（予約番号など・任意）"],lmap:["地圖","Map","地図"],lempty:["還沒有住宿，按「新增住宿」輸入。","No lodging yet. Tap “Add lodging”.","宿泊先はまだありません。「宿泊先を追加」を押してください。"],
+fsave:["儲存","Save","保存"],fcancel:["取消","Cancel","キャンセル"],fdel:["刪除","Delete","削除"],
+fempty:["還沒有航班，按「新增航班」輸入。","No flights yet. Tap “Add flight”.","フライトはまだありません。「フライトを追加」を押してください。"],
+other:["其他","Other","その他"],otherap:["其他機場（自行輸入）","Other airport (type the name)","その他の空港（名前を入力）"],aph:["例：長榮航空","e.g. EVA Air","例：エバー航空"],
+tbd:["待定","TBD","未定"],soon:["決定了再讓你知道 😊","Will let you know once it is decided 😊","決まったら知らせるね 😊"],
+t_home:["首頁","Home","ホーム"],t_plan:["行程","Plan","日程"],t_flights:["航班","Flights","フライト"],t_stay:["住宿","Stay","宿泊"],t_prep:["準備","Prepare","準備"],
+todo2:["待辦","To-do","やること"],prep2:["出發前","Before","出発前"],pack2:["行李","Packing","持ち物"],fnone:["尚未新增","None yet","未登録"],
+mem:["東京的回憶","Memories of Tokyo","東京の思い出"],
+flights:["航班","Flights","フライト"],plan:["每日行程","Daily plan","日程"],todo:["待辦清單","To-do","やること"],
+stay:["住宿","Stay","宿泊"],prep:["出發前清單","Before you go","出発前チェック"],pack:["行李清單","Packing","持ち物"],
+out:["去程","Outbound","往路"],back:["回程","Return","復路"],fri:["日本朋友","Friend","友人"],
+tbc:["班次時間待確認","Schedule to be confirmed","時刻は要確認"],
+must:["必去","Must-see","必見"],night:["晚","nights","泊"],unbooked:["已訂房","Booked","予約済み"],
+foot:["票價與班次請以官網為準","Check official sites for fares and schedules","運賃・時刻は公式サイトで確認"]};
+// 交通標籤：名稱 -> [中,英,日,顏色]。顏色可用 coral、aqua、yellow、green。新增一種就加一項，行程裡用這個名稱
+var TG={fl:["飛機","Flight","飛行機","coral"],jr:["JR","JR","JR","aqua"],car:["租車","Car","レンタカー","yellow"],walk:["步行","Walk","徒歩","green"],boat:["遊覽船","Cruise","遊覧船","aqua"]};
+// （舊版選單用，目前沒有使用，可以刪除）
+var NAV=["flights","plan","todo","stay","prep","pack"];
+// 每日行程
+// 每一天的格式：[ [標題中, 標題英, 標題日], [ 行程項目, 行程項目, ... ] ]
+// 每個行程項目：[ 時間, [中,英,日], 交通標籤名稱, 是否必去(1 是、0 否) ]
+//   時間可以是 "09:30" 這種文字，也可以是 [中,英,日]，例如 上午、下午
+//   交通標籤名稱：fl 飛機、jr JR、car 租車、walk 步行、boat 遊覽船（定義在 TG）
+// 新增一天：複製一整個 [[標題],[...]] 區塊，同時在下面的 IC、IL 各加一項，住宿頁的 LD0 預設住宿也視需要調整
+// 日期不用手寫，會依出發日 dep 自動算出
+var D=[
+// Day 1（3/12）
+[["高松","Takamatsu","高松"],[
+[["依航班","By flight","便に合わせて"],["星宇航空台中飛抵高松機場","Starlux flight from Taichung to Takamatsu Airport","スターラックス航空で台中から高松空港へ"],"fl",0],
+[["下午","Afternoon","午後"],["取車，或先前往市區","Pick up the car, or head to the city first","レンタカーを受け取る、または先に市内へ"],"car",0],
+[["晚上","Evening","夜"],["高松兵庫町商店街：覓食、逛街、採買","Hyogomachi Shopping Street: dinner, browsing, shopping","高松兵庫町商店街で食事・散策・買い物"],"walk",1]]],
+// Day 2（3/13）
+[["高屋神社與金刀比羅宮","Takaya Shrine and Kotohira-gu","高屋神社と金刀比羅宮"],[
+[["上午","Morning","午前"],["高松出發，往香川西部移動","Leave Takamatsu for western Kagawa","高松を出発し香川西部へ"],"car",0],
+[["中午","Midday","昼"],["高屋神社眺望（自駕需留意特定時段交通管制與接駁規定）","Takaya Shrine views (check traffic control and shuttle rules for self-drivers)","高屋神社の眺望（時間帯により交通規制・シャトル利用に注意）"],"car",1],
+[["下午","Afternoon","午後"],["金刀比羅宮參拜","Visit Kotohira-gu Shrine","金刀比羅宮を参拝"],"walk",1],
+[["晚上","Evening","夜"],["入住琴平或丸龜一帶","Stay around Kotohira or Marugame","琴平または丸亀周辺に宿泊"],"car",0]]],
+// Day 3（3/14）
+[["大步危與祖谷","Oboke and Iya","大歩危と祖谷"],[
+[["上午","Morning","午前"],["往南深入德島山區","Drive south into the Tokushima mountains","南へ徳島の山間部に移動"],"car",0],
+[["中午","Midday","昼"],["大步危峽谷觀光遊覽船","Oboke Gorge sightseeing boat","大歩危峡の観光遊覧船"],"boat",1],
+[["下午","Afternoon","午後"],["祖谷藤蔓橋","Iya Vine Bridge","祖谷のかずら橋"],"car",1],
+[["晚上","Evening","夜"],["住大步危或祖谷一帶，視體力往西推進","Stay around Oboke or Iya, or push west if energy allows","大歩危・祖谷周辺に宿泊（体力次第で西へ）"],"car",0]]],
+// Day 4（3/15）
+[["松山與道後","Matsuyama and Dogo","松山と道後"],[
+[["上午","Morning","午前"],["沿高速公路往西前往愛媛松山","Take the expressway west to Matsuyama, Ehime","高速道路で西の愛媛・松山へ"],"car",0],
+[["下午","Afternoon","午後"],["道後商店街散步","Stroll Dogo shopping street","道後商店街を散策"],"walk",1],
+[["晚上","Evening","夜"],["道後溫泉泡湯","Soak at Dogo Onsen","道後温泉で入浴"],"walk",1]]],
+// Day 5（3/16）
+[["折返高松","Back to Takamatsu","高松へ折り返し"],[
+[["上午","Morning","午前"],["松山悠閒走走","Relaxed morning in Matsuyama","松山をのんびり散策"],"walk",0],
+[["下午","Afternoon","午後"],["往東折返高松市區","Drive east back to Takamatsu","東へ高松市内に戻る"],"car",0],
+[["晚上","Evening","夜"],["逛高松市區，整理行李、準備伴手禮","Browse Takamatsu, pack, and pick up souvenirs","高松市内を散策、荷造りとお土産選び"],"walk",0]]],
+// Day 6（3/17）
+[["返台","Flight home","帰国"],[
+[["上午","Morning","午前"],["最後採買或輕鬆早餐","Last shopping or a relaxed breakfast","最後の買い物またはゆっくり朝食"],"walk",0],
+[["下午","Afternoon","午後"],["前往高松機場，還車","Head to Takamatsu Airport and return the car","高松空港へ移動、車を返却"],"car",0],
+[["依航班","By flight","便に合わせて"],["星宇航空返回台中","Starlux flight back to Taichung","スターラックス航空で台中へ"],"fl",0]]]];
+// 每日小插圖
+// IS 是插圖共用的線條樣式；sv5() 把圖形包成 100x80 的 SVG
+// IC 是每天插圖的底色（順序對應 Day 1 到 Day 6）
+// IL 是每天的插圖，順序同樣對應每一天：1 烏龍麵、2 金刀比羅宮石燈籠、3 藤蔓橋、4 道後泡湯小鴨、5 松山城、6 飛機
+var IS='stroke="#3E3A39" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+function sv5(b){return'<svg viewBox="0 0 100 80" '+IS+' aria-hidden="true">'+b+'</svg>'}
+var IC=["#FAD1C9","#A8D3E6","#B9DAA5","#A8D3E6","#F6D27A","#FAD1C9"];
+var IL=[sv5('<path d="M16 38H84Q82 66 50 69Q18 66 16 38z" fill="#fff"/><path d="M18 48H82" fill="none" stroke="#F2A497"/><ellipse cx="50" cy="38" rx="34" ry="7" fill="#F6D27A"/><path d="M34 38q8-6 16 0t16 0" fill="none" stroke-width="2.5"/><circle cx="42" cy="36" r="2.5" fill="#B9DAA5" stroke="none"/><circle cx="58" cy="40" r="2.5" fill="#B9DAA5" stroke="none"/><ellipse cx="66" cy="35" rx="7" ry="4" fill="#F2A497"/><path d="M72 8L52 33M82 12L60 35" fill="none"/><path class="steam" d="M30 30q-4-6 0-10t0-6" fill="none" stroke-width="2.5"/><path class="steam" d="M42 28q-4-6 0-10t0-6" fill="none" stroke-width="2.5" style="animation-delay:-1.4s"/>'),
+sv5('<path d="M46 74V64H58V54H70V44H82V34H96V74z" fill="#B9DAA5"/><path d="M12 32L28 20L44 32z" fill="#F2A497"/><circle cx="28" cy="16" r="3" fill="#F6D27A"/><rect x="18" y="32" width="20" height="12" fill="#F6D27A"/><rect x="26" y="44" width="4" height="16" fill="#fff"/><rect x="18" y="60" width="20" height="8" fill="#fff"/>'),
+sv5('<rect x="-4" y="66" width="108" height="16" fill="#A8D3E6"/><rect x="12" y="18" width="9" height="50" fill="#F6D27A"/><rect x="79" y="18" width="9" height="50" fill="#F6D27A"/><path d="M21 26Q50 52 79 26" fill="none" stroke-width="2.5"/><path d="M21 40Q50 66 79 40" fill="none" stroke-width="4"/><path d="M32 47V57M42 53V63M50 55V65M58 53V63M68 47V57" fill="none" stroke-width="2.5"/>'),
+sv5('<path d="M16 44H84L78 70H22z" fill="#F6D27A"/><path d="M38 44V70M50 44V70M62 44V70" fill="none" stroke-width="2"/><ellipse cx="50" cy="44" rx="34" ry="6" fill="#A8D3E6"/><ellipse cx="46" cy="42" rx="9" ry="5" fill="#fff"/><circle cx="55" cy="35" r="5" fill="#fff"/><path d="M59 35L65 37L59 38z" fill="#F2A497" stroke-width="2"/><path class="steam" d="M26 38q-4-6 0-10t0-6" fill="none" stroke-width="2.5"/><path class="steam" d="M80 40q-4-6 0-10t0-5" fill="none" stroke-width="2.5" style="animation-delay:-1.4s"/><path d="M62 14Q62 10 68 10H78Q84 10 85 14Q84 18 78 18H68Q62 18 62 14z" fill="#fff" stroke-width="2.5"/><path d="M70 16L66 24H72L76 16z" fill="#A8D3E6" stroke-width="2.5"/>'),
+sv5('<path d="M-4 80Q50 44 104 80z" fill="#B9DAA5"/><rect x="32" y="50" width="36" height="14" fill="#fff"/><path d="M26 50H74L68 43H32z" fill="#F2A497"/><rect x="38" y="36" width="24" height="7" fill="#fff"/><path d="M32 36H68L62 30H38z" fill="#F2A497"/><rect x="44" y="24" width="12" height="6" fill="#fff"/><path d="M38 24H62L50 14z" fill="#F2A497"/><rect x="40" y="55" width="6" height="5" fill="#A8D3E6" stroke="none"/><rect x="54" y="55" width="6" height="5" fill="#A8D3E6" stroke="none"/><circle cx="86" cy="20" r="8" fill="#F6D27A"/>'),
+sv5('<rect x="-4" y="62" width="108" height="20" fill="#A8D3E6"/><path d="M10 44Q10 34 24 34H66Q90 34 92 44Q90 54 66 54H24Q10 54 10 44z" fill="#fff"/><path d="M14 47H88" fill="none" stroke="#F2A497"/><path d="M18 34L10 18H22L32 34z" fill="#fff"/><circle cx="16" cy="25" r="3" fill="#F2A497" stroke="none"/><path d="M46 50L38 66H52L60 50z" fill="#A8D3E6"/><circle cx="62" cy="41" r="2" fill="#A8D3E6" stroke="none"/><circle cx="72" cy="41" r="2" fill="#A8D3E6" stroke="none"/><circle cx="82" cy="41" r="2" fill="#A8D3E6" stroke="none"/>')];
+// 清單內容：todo 待辦、prep 出發前、pack 行李，每項是 [中,英,日]
+// 勾選狀態是用「清單名稱加序號」記錄，所以新增項目請加在最後面，以免已勾選的項目錯位
+var LS={
+todo:[["確認航班並訂機票","Confirm and book flights","フライトを確認して予約"],["預訂租車（祖谷到松山）","Book the rental car (Iya to Matsuyama)","レンタカー予約（祖谷〜松山）"],["與日本朋友確認會合時間","Confirm meeting time with your friend","友人と合流時間を確認"],["訂住宿","Book lodging","宿を予約"],["準備日圓現金","Get yen cash","日本円を用意"]],
+prep:[["護照效期六個月以上","Passport valid 6+ months","パスポート残存期間6か月以上"],["台灣駕照加日文譯本","Taiwan license and Japanese translation","台湾免許証と日本語翻訳文"],["填寫 Visit Japan Web","Fill in Visit Japan Web","Visit Japan Webを登録"],["網路 eSIM 或分享器","eSIM or pocket Wi-Fi","eSIMかWi-Fiルーター"],["旅遊保險","Travel insurance","旅行保険"]],
+pack:[["好走的鞋","Comfortable shoes","歩きやすい靴"],["輕便雨具","Light rain gear","軽い雨具"],["行動電源","Power bank","モバイルバッテリー"],["常備藥","Personal medicine","常備薬"],["薄外套","Light jacket","薄手の上着"]]};
+// 工具函式
+// sv() 把設定存進瀏覽器；dt(i) 算出發日後第 i 天的日期；tag(k) 產生交通標籤；ck(id,文字) 產生可打勾項目
+function sv(){try{localStorage.setItem("ck",JSON.stringify(S));localStorage.setItem("dep2",dep);localStorage.setItem("lg",LG[lg])}catch(e){}}
+function dt(i){var x=new Date(dep+"T00:00:00");if(isNaN(x))return"";x.setDate(x.getDate()+i);return(x.getMonth()+1)+"/"+x.getDate()}
+function tag(k){var g=TG[k];return'<span class="pill c-'+g[3]+'">'+g[lg]+'</span>'}
+function ck(id,txt){return'<label class="ck"><input type="checkbox" data-id="'+id+'"'+(S[id]?" checked":"")+'><span>'+txt+'</span></label>'}
+// 分頁與導覽
+// PG 是五個頁面的名稱；PT 是準備頁的三個頁籤；ico() 產生圖示
+// show(名稱) 顯示某一頁，go(名稱) 切換頁面（網址後面加 #plan 會直接打開行程頁）
+// 要新增頁面：HTML 加一個 div.pg，這裡的 PG 加名稱，UI 加 t_名稱 文字，IP 加圖示
+var PT=["todo","prep","pack"],pt="todo",PG=["home","plan","flights","stay","prep"],cur="home";
+var IP={home:"M3 11L12 3L21 11V21H3z M9 21V14H15V21",plan:"M4 6H20V21H4z M4 11H20 M8 3V8 M16 3V8",stay:"M3 6V19 M3 15H21V19 M21 15V11H10V15",prep:"M6 4H18V21H6z M9 2H15V6H9z M9 13L11 15L15 10"};
+function ico(k){return k==="flights"?'<svg class="ic f" viewBox="0 0 24 24" aria-hidden="true"><use href="#pl"/></svg>':'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+IP[k]+'"/></svg>'}
+function lists(){$("L-cur").innerHTML=LS[pt].map(function(a,i){return ck(pt+i,T(a))}).join("");ptabs()}
+function ptabs(){$("ptabs").innerHTML=PT.map(function(k){var c=0;LS[k].forEach(function(a,i){if(S[k+i])c++});return'<button role="tab" aria-selected="'+(k===pt)+'" data-pt="'+k+'">'+T(UI[k+"2"])+'<small>'+c+'/'+LS[k].length+'</small></button>'}).join("")}
+function tabs(){$("tabbar").innerHTML=PG.map(function(k){return'<button data-go="'+k+'" aria-current="'+(k===cur?"page":"false")+'">'+ico(k)+T(UI["t_"+k])+'</button>'}).join("")}
+function show(n,anim){if(PG.indexOf(n)<0)n="home";cur=n;
+PG.forEach(function(k){$("p-"+k).hidden=k!==n});tabs();
+if(anim){var e=$("p-"+n);e.classList.remove("pgin");void e.offsetWidth;e.classList.add("pgin");window.scrollTo(0,0)}}
+function go(n){if(location.hash==="#"+n)show(n,true);else location.hash=n}
+window.addEventListener("hashchange",function(){show(location.hash.slice(1),true)});
+// 住宿頁：上方是「新增住宿」按鈕，下方依入住日排序顯示住宿卡片（有填地址會出現地圖按鈕），可勾選「已訂房」
+function md(x){var d=new Date(x+"T00:00:00");return isNaN(d)?"":(d.getMonth()+1)+"/"+d.getDate()}
+function lwhen(x){var n=Math.round((new Date(x.o+"T00:00:00")-new Date(x.i+"T00:00:00"))/864e5);return md(x.i)+(md(x.o)?" → "+md(x.o):"")+(n>0?" · "+n+" "+T(UI.night):"")}
+function svl(){try{localStorage.setItem("ld",JSON.stringify(LD))}catch(e){}}
+// 新增住宿的表單：名稱、入住與退房日期、地址、備註
+function lform(){return'<div class="card fform">'+lab("lname",'<input id="ln">')+'<div class="frow">'+lab("lin",'<input type="date" id="li">')+lab("lout",'<input type="date" id="lc">')+'</div>'+lab("laddr",'<input id="la">')+lab("lnote",'<input id="lt">')+'<div><button class="btn" data-a="lsave">'+T(UI.fsave)+'</button> <button class="btn" data-a="lcancel" style="background:#fff">'+T(UI.fcancel)+'</button></div></div>'}
+function stays(){
+var l=LD.slice().sort(function(a,b){return(a.i||"")<(b.i||"")?-1:1}).map(function(x){
+return'<div class="card stay"><div class="fh"><h3>'+esc(x.n)+'</h3><button class="x" data-a="ldel" data-i="'+esc(x.id)+'" aria-label="'+T(UI.fdel)+'">×</button></div>'+
+(lwhen(x)?'<div class="sub">'+lwhen(x)+'</div>':"")+
+(x.a?'<div>'+esc(x.a)+' <a class="mp" href="https://www.google.com/maps/search/?api=1&amp;query='+encodeURIComponent(x.a)+'" target="_blank" rel="noopener">'+T(UI.lmap)+'</a></div>':"")+
+(x.m?'<div class="sub">'+esc(x.m)+'</div>':"")+
+ck("ld"+x.id,T(UI.unbooked))+'</div>'}).join("");
+$("st").innerHTML='<button class="btn" data-a="lopen">'+T(UI.addl)+'</button>'+(lo?lform():"")+'<div class="grid" style="margin-top:16px">'+l+'</div>'+(l||lo?"":'<p class="sub">'+T(UI.lempty)+'</p>')}
+// 機場清單：[代碼, [中,英,日名稱]]。想在航班表單的下拉選單多一個機場，就加一項
+var AP=[["TPE",["台北桃園國際機場","Taipei Taoyuan International Airport","台北桃園国際空港"]],["TSA",["台北松山機場","Taipei Songshan Airport","台北松山空港"]],["RMQ",["台中國際機場","Taichung International Airport","台中国際空港"]],["KHH",["高雄國際機場","Kaohsiung International Airport","高雄国際空港"]],["HND",["東京羽田機場","Tokyo Haneda Airport","東京羽田空港"]],["NRT",["東京成田機場","Tokyo Narita Airport","東京成田空港"]],["KIX",["大阪關西機場","Osaka Kansai Airport","大阪関西空港"]],["TAK",["高松機場","Takamatsu Airport","高松空港"]],["MYJ",["松山機場（日本愛媛縣）","Matsuyama Airport (Ehime)","松山空港（愛媛県）"]],["KCZ",["高知龍馬機場","Kochi Ryoma Airport","高知龍馬空港"]],["TKS",["德島阿波舞機場","Tokushima Awaodori Airport","徳島阿波おどり空港"]]];
+function esc(x){return String(x||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function apn(c,o){if(c==="_")return esc(o);for(var i=0;i<AP.length;i++)if(AP[i][0]===c)return T(AP[i][1]);return esc(c)}
+function apsel(id){return'<select class="ap" id="'+id+'">'+AP.map(function(a){return'<option value="'+a[0]+'">'+T(a[1])+' ('+a[0]+')</option>'}).join("")+'<option value="_">'+T(UI.otherap)+'</option></select><input id="'+id+'o" hidden>'}
+function oth(){["ff","fg"].forEach(function(id){$(id+"o").hidden=$(id).value!=="_"})}
+function lab(k,inner){return'<label>'+T(UI[k])+inner+'</label>'}
+// 新增航班的表單：姓名（自由填寫，航班卡片上會顯示）、用途（只有去程、回程兩個選項）、日期時間、航空公司、機場。
+// 日本朋友的航班確認後，用這個表單新增，姓名填朋友的名字即可
+function fform(){
+return'<div class="card fform">'+
+lab("fname",'<input id="fm" list="nl" placeholder="'+T(UI.fnamep)+'"><datalist id="nl">'+names().filter(function(n){return n}).map(function(n){return'<option value="'+esc(n)+'">'}).join("")+'</datalist>')+
+lab("fk",'<select id="fk">'+["out","back"].map(function(k){return'<option value="'+k+'">'+T(UI[k])+'</option>'}).join("")+'</select>')+
+lab("fdate",'<input type="date" id="fd">')+
+'<div class="frow">'+lab("fdep",'<input type="time" id="ft">')+lab("farr",'<input type="time" id="fu">')+'</div>'+
+'<div class="frow">'+lab("fair",'<input id="fa" placeholder="'+T(UI.aph)+'">')+lab("fno",'<input id="fn">')+'</div>'+
+lab("ffrom",apsel("ff"))+lab("fto",apsel("fg"))+
+'<div><button class="btn" data-a="save">'+T(UI.fsave)+'</button> <button class="btn" data-a="cancel" style="background:#fff">'+T(UI.fcancel)+'</button></div></div>'}
+// 儲存航班到瀏覽器
+function svf(){try{localStorage.setItem("fl",JSON.stringify(F))}catch(e){}}
+// 航班分組：ft 是目前選的名字頁籤（null 代表「全部」）
+// names() 取出所有出現過的名字（依出現順序）；nm() 沒填名字時顯示「未填姓名」；nc() 依名字順序輪流給黃色、珊瑚色標籤
+var ft=null;
+function names(){var a=[];F.forEach(function(f){var n=f.m||"";if(a.indexOf(n)<0)a.push(n)});return a}
+function nm(n){return n||T(UI.noname)}
+function nc(n){return["yellow","coral"][names().indexOf(n||"")%2]}
+// 航班頁：上方是「新增航班」按鈕與名字頁籤（出現兩個以上的名字時才會顯示頁籤），下方依日期排序顯示航班卡片
+function flights(){
+// 標籤底色：去程用若竹綠、回程用水色，可改成 coral、aqua、yellow、green（姓名標籤固定是黃色）
+var kc={out:"green",back:"aqua"};
+var ns=names();if(ft!==null&&ns.indexOf(ft)<0)ft=null;
+var tb="";
+if(ns.length>1)tb='<div class="days" role="tablist">'+[null].concat(ns).map(function(n,i){return'<button role="tab" aria-selected="'+(n===ft)+'" data-fn="'+(i-1)+'">'+(i===0?T(UI.all2):esc(nm(n)))+'<small>'+(i===0?F.length:F.filter(function(f){return(f.m||"")===n}).length)+'</small></button>'}).join("")+'</div>';
+var l=F.filter(function(f){return ft===null||(f.m||"")===ft}).sort(function(a,b){return(a.d+a.t)<(b.d+b.t)?-1:1}).map(function(f){
+var fc=f.f==="_"?"":f.f,gc=f.g==="_"?"":f.g;
+return'<div class="card fc"><div class="fh">'+(f.m?'<span class="pill c-'+nc(f.m)+'">'+esc(f.m)+'</span>':"")+'<span class="pill c-'+(kc[f.k]||"green")+'">'+T(UI[f.k]||UI.other)+'</span><button class="x" data-a="del" data-i="'+esc(f.id)+'" aria-label="'+T(UI.fdel)+'">×</button></div>'+
+'<div class="when">'+esc(f.d)+' '+esc(f.t)+(f.u?' → '+esc(f.u):'')+'</div>'+
+'<div class="fr"><div class="fp"><span class="sub">'+T(UI.ffrom)+'</span><b>'+apn(f.f,f.fo)+'</b><span class="sub">'+fc+'</span></div>'+
+'<div class="fm"><svg class="ic f" viewBox="0 0 24 24" style="transform:rotate(90deg)" aria-hidden="true"><use href="#pl"/></svg></div>'+
+'<div class="fp"><span class="sub">'+T(UI.fto)+'</span><b>'+apn(f.g,f.go)+'</b><span class="sub">'+gc+'</span></div></div>'+
+((f.a||f.n)?'<div class="fa">'+esc(f.a)+' '+esc(f.n)+'</div>':"")+'</div>'}).join("");
+$("fl").innerHTML='<button class="btn" data-a="open">'+T(UI.addf)+'</button>'+(fo?fform():"")+tb+(l||(fo?"":'<p class="sub">'+T(UI.fempty)+'</p>'))}
+// 航班按鈕的動作：open 開表單、cancel 取消、del 刪除、save 儲存
+function act(a,i){
+function v(id){return $(id).value}
+if(a==="open"){fo=true;flights();oth()}
+else if(a==="cancel"){fo=false;flights()}
+else if(a==="lopen"){lo=true;stays()}
+else if(a==="lcancel"){lo=false;stays()}
+else if(a==="ldel"){LD=LD.filter(function(x){return x.id!==i});svl();stays()}
+else if(a==="lsave"){if(v("ln").trim()){LD.push({id:""+Date.now(),n:v("ln").trim(),i:v("li"),o:v("lc"),a:v("la").trim(),m:v("lt").trim()});lo=false;svl();stays()}}
+else if(a==="del"){F=F.filter(function(f){return f.id!==i});svf();flights()}
+else if(a==="save"){F.push({id:""+Date.now(),m:v("fm"),k:v("fk"),d:v("fd"),t:v("ft"),u:v("fu"),a:v("fa"),n:v("fn"),f:v("ff"),fo:v("ffo"),g:v("fg"),go:v("fgo")});fo=false;svf();flights()}}
+// 行程頁：日期頁籤
+function days(){
+$("days").innerHTML=D.map(function(d,i){return'<button role="tab" aria-selected="'+(i===day)+'" data-d="'+i+'">D'+(i+1)+'<small>'+dt(i)+'</small></button>'}).join("")}
+// 行程頁：當天標題、小插圖與時間軸。anim 為 true 時播放彈跳動畫
+function tl(anim){
+var d=D[day],el=$("tl");
+el.innerHTML='<div class="dh"><div><div class="sub">Day '+(day+1)+(dt(day)?' · '+dt(day):'')+'</div><h3 class="dt">'+T(d[0])+'</h3></div><div class="il" style="background:'+IC[day]+'">'+IL[day]+'</div></div><ul class="tl">'+d[1].map(function(p){return'<li><time>'+(Array.isArray(p[0])?T(p[0]):p[0])+'</time><span class="t">'+T(p[1])+'</span>'+tag(p[2])+(p[3]?'<span class="pill c-coral">★ '+T(UI.must)+'</span>':"")+'</li>'}).join("")+'</ul>';
+if(anim){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}}
+// 出發倒數。沒有出發日時顯示 UI.soon 那句話
+function count(){
+var x=new Date(dep+"T00:00:00"),n=Math.ceil((x-new Date().setHours(0,0,0,0))/864e5);
+$("count").textContent=!dep||isNaN(n)?T(UI.soon):n>0?T(["還有 "+n+" 天出發","Departing in "+n+" days","出発まであと"+n+"日"]):n===0?T(["今天出發！","Departing today!","今日出発！"]):T(["旅程已開始","Trip under way","旅の途中"])}
+// 依目前語言把所有內容重新畫一次（切換語言、改日期時會呼叫）
+function all(){
+document.documentElement.lang=["zh-Hant","en","ja"][lg];
+$("logo").textContent=T(UI.logo);$("title").textContent=T(UI.title);$("deplb").textContent=T(UI.deplb)+(dep?"":"："+T(UI.tbd));$("mem").textContent=T(UI.mem);$("photo").alt=T(UI.mem);$("foot").textContent=T(UI.foot);document.title=T(UI.logo);
+$("dep").value=dep;
+[].forEach.call(document.querySelectorAll("[data-k]"),function(h){h.textContent=T(UI[h.dataset.k])});
+$("lang").innerHTML=[[0,"中"],[2,"日"],[1,"EN"]].map(function(a){return'<button data-l="'+a[0]+'" aria-pressed="'+(a[0]===lg)+'">'+a[1]+'</button>'}).join("");
+count();flights();days();tl(false);lists();stays();tabs()}
+// 事件：點擊按鈕（語言、分頁、日期頁籤、航班按鈕等）
+document.addEventListener("click",function(e){
+var b=e.target.closest("button");if(!b)return;
+if(b.dataset.l){lg=+b.dataset.l;sv();all()}
+else if(b.dataset.a){act(b.dataset.a,b.dataset.i)}
+else if(b.dataset.go){go(b.dataset.go)}
+else if(b.dataset.pt){pt=b.dataset.pt;lists()}
+else if(b.dataset.fn!==undefined){var ns=names();ft=+b.dataset.fn<0?null:ns[+b.dataset.fn];flights()}
+else if(b.dataset.d){day=+b.dataset.d;days();tl(true)}});
+// 事件：勾選項目、改出發日、選機場
+document.addEventListener("change",function(e){
+var t=e.target;
+if(t.dataset.id){S[t.dataset.id]=t.checked;sv();ptabs()}
+else if(t.classList.contains("ap")){oth()}
+else if(t.id==="dep"){dep=t.value;sv();all()}});
+// 啟動：先畫出所有內容，再依網址 # 決定顯示哪一頁
+all();show(location.hash.slice(1));
+</script>
+</body>
+</html>
